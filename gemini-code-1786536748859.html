@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema Lounge Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbar for cart and main view */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+
+    <!-- Navigation & Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <i data-lucide="sparkles" class="text-amber-500"></i>
+                <h1 class="text-xl font-bold text-gray-900">Lounge Menu</h1>
+            </div>
+            
+            <div class="flex-1 w-full max-w-xl relative">
+                <i data-lucide="search" class="absolute left-3 top-2.5 text-gray-400 w-5 h-5"></i>
+                <input type="text" id="searchInput" placeholder="Search menu..." class="w-full pl-10 pr-4 py-2 bg-gray-100 border-transparent rounded-full focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all outline-none">
+            </div>
+
+            <button onclick="toggleCart()" class="relative bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-full transition-colors flex items-center gap-2 px-4 font-semibold shadow-md">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                <span>Cart</span>
+                <span id="cartCountBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+            </button>
+        </div>
+
+        <!-- Categories -->
+        <div class="border-t border-gray-100 bg-white overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex gap-2" id="categoryTabs">
+                <button onclick="setCategory('all')" class="cat-btn active px-4 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white transition-colors whitespace-nowrap" data-cat="all">All Items</button>
+                <button onclick="setCategory('popcorn')" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap" data-cat="popcorn">Popcorn</button>
+                <button onclick="setCategory('combos')" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap" data-cat="combos">Combos</button>
+                <button onclick="setCategory('snacks')" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap" data-cat="snacks">Snacks</button>
+                <button onclick="setCategory('drinks')" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap" data-cat="drinks">Drinks</button>
+                <button onclick="setCategory('desserts')" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap" data-cat="desserts">Desserts</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Items rendered via JS -->
+        </div>
+    </main>
+
+    <!-- Cart Overlay & Sidebar -->
+    <div id="cartOverlay" class="fixed inset-0 bg-black/50 z-50 hidden transition-opacity" onclick="toggleCart()"></div>
+    <div id="cartSidebar" class="fixed inset-y-0 right-0 w-full md:w-96 bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        
+        <!-- Cart Header -->
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-white">
+            <h2 class="text-xl font-bold flex items-center gap-2">
+                <i data-lucide="shopping-bag"></i> Your Order
+            </h2>
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-gray-600 p-1">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+
+        <!-- Cart Content (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6" id="cartContent">
+            
+            <!-- Items List -->
+            <div id="cartItemsList" class="flex flex-col gap-4">
+                <!-- Cart items rendered here -->
+                <div class="text-center text-gray-500 py-10" id="emptyCartMsg">Your cart is empty</div>
+            </div>
+
+            <!-- Checkout Form (Hidden when empty) -->
+            <form id="checkoutForm" class="hidden flex flex-col gap-4 border-t pt-4">
+                <h3 class="font-bold text-lg border-b pb-2">Delivery Details</h3>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="custName" required class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                    <input type="tel" id="custPhone" required class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Class</label>
+                        <select id="selectedClass" onchange="updateSeatingOptions()" class="w-full border rounded-lg p-2 outline-none">
+                            <option value="first_class">First Class</option>
+                            <option value="special">Special Class</option>
+                            <option value="balcony">Balcony</option>
+                            <option value="gold_class">Gold Class / Recliner</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Row</label>
+                        <select id="selectedRow" class="w-full border rounded-lg p-2 outline-none">
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Seat Number</label>
+                    <input type="number" id="selectedSeat" required min="1" max="50" class="w-full border rounded-lg p-2 outline-none" value="1">
+                </div>
+
+                <div class="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm flex flex-col gap-2 border border-blue-100">
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="noIntervalConfirmed" required class="mt-1 accent-blue-600">
+                        <span>I confirm the delivery time is NOT during the movie interval.</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="cancellationConsent" required class="mt-1 accent-blue-600">
+                        <span>I agree to the strict No Cancellation policy once ordered.</span>
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="p-4 border-t border-gray-100 bg-gray-50 flex flex-col gap-3">
+            <div class="flex justify-between items-center text-lg font-bold">
+                <span>Total:</span>
+                <span id="cartTotalDisplay">₹0</span>
+            </div>
+            <button onclick="handleCheckout()" id="checkoutBtn" disabled class="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg">
+                Send Order to WhatsApp <i data-lucide="message-square" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Data & Logic -->
+    <script>
+        const MANAGEMENT_WHATSAPP_NUMBER = "919648784261";
+
+        const INSTANT_MENU_DATA = [
+            { id: 'p1', name: 'Popcorn Small', volume: '35 GM', price: 80, category: 'popcorn', tags: ['First Class & Special'], description: 'Freshly popped warm buttery kernels salted to absolute perfection.' },
+            { id: 'p2', name: 'Popcorn Medium', volume: '90 GM', price: 180, category: 'popcorn', tags: ['Best Seller', 'Balcony Exclusive'], description: 'Our iconic movie theater bucket size. Perfect for sharing.' },
+            { id: 'p3', name: 'Popcorn Large', volume: '150 GM', price: 280, category: 'popcorn', tags: ['Gold Class Special'], description: 'Mega tub of freshly buttered golden crunch. The ultimate movie companion.' },
+            { id: 'p4', name: 'Add-On Cheese Seasoning', volume: '1 Packet', price: 30, category: 'popcorn', tags: ['Flavor Enhancer'], description: 'Premium imported sharp cheddar cheese powder dust.' },
+            { id: 'p5', name: 'Caramel Popcorn', volume: 'Medium Tub', price: 120, category: 'popcorn', tags: ['New Release', 'Chef Special'], description: 'Crisp popped kernels coated in rich, hot-melted artisan brown caramel.' },
+            { id: 'c1', name: 'Small Combo', volume: 'Combo Deal', price: 140, originalPrice: 150, description: '35GM Butter Popcorn + 330 ML Ice-Cold Pepsi', category: 'combos', tags: ['Saver Deal'] },
+            { id: 'c2', name: 'Couple Combo', volume: 'Duo Box', price: 300, originalPrice: 320, description: '90GM Popcorn + 2x 330 ML Ice-Cold Pepsi', category: 'combos', tags: ['Perfect for Two'] },
+            { id: 'c3', name: 'Jumbo Combo', volume: 'Grand Box', price: 380, originalPrice: 420, description: '150GM Giant Popcorn + 2x 330 ML Pepsi', category: 'combos', tags: ['Best Value', 'Jumbo Saver'] },
+            { id: 'c4', name: 'Burger Fries Combo', volume: 'Happy Meal', price: 250, originalPrice: 290, description: 'Veg Crispy Burger + Fresh Salted Fries + 330 ML Pepsi', category: 'combos', tags: ['Hot Food Combo', '🔥 Feast'] },
+            { id: 'c5', name: 'Maharaja Combo', volume: 'Royal Feast Box', price: 480, originalPrice: 540, description: '90GM Popcorn + Veg Burger + Loaded Fries + 2x 330 ML Pepsi', category: 'combos', tags: ['King Size 👑', 'Staff Pick'] },
+            { id: 's1', name: 'Chinese Bhel', volume: '1 Plate', price: 80, category: 'snacks', tags: ['New Launch'], description: 'Crispy fried noodles, shredded fresh cabbage, tossed in dark spicy Schezwan glaze.' },
+            { id: 's2', name: 'Salted Fries', volume: 'Regular Cup', price: 99, category: 'snacks', tags: ['All-Time Fav'], description: 'Fresh-cut potato fingers fried to light golden crispness, salted gently.' },
+            { id: 's3', name: 'Peri Peri Fries', volume: 'Spiced Bowl', price: 119, category: 'snacks', tags: ['Fiery Spiced 🔥'], description: 'Crispy hot fries tossed with tongue-tingling African bird\'s eye chili mix.' },
+            { id: 's4', name: 'Cheesy Loaded Fries', volume: 'Platter', price: 129, category: 'snacks', tags: ['Extra Cheese'], description: 'Golden fries generously smothered under silky, warm liquid cheese.' },
+            { id: 's5', name: 'Veg Club Sandwich', volume: 'Toasted Triangles', price: 99, category: 'snacks', tags: ['Healthy Choice'], description: 'Layered bread toast with cooling cucumber, crisp tomatoes and mint green spread.' },
+            { id: 's6', name: 'Veg Crispy Burger', volume: 'Soft Bun Stack', price: 119, category: 'snacks', tags: ['Best Seller'], description: 'A deep-fried premium vegetable patty, crisp lettuce, tomato rings & rich burger mayo.' },
+            { id: 's7', name: 'Veg Momos', volume: '6 Pieces', price: 99, category: 'snacks', tags: ['Steamed Hot'], description: 'Delicate wheat parcels stuffed with fine cabbage, paneer and spices, steamed hot.' },
+            { id: 's8', name: 'Paneer Tikka Grilled Sandwich', volume: 'Premium Double Cut', price: 149, category: 'snacks', tags: ['New Launch', 'Chef Highlight 👨‍🍳'], description: 'Tender tandoori-spiced paneer chunks stuffed inside buttery grilled crisp bread slices.' },
+            { id: 's9', name: 'Veg Grilled Wrap', volume: 'Flour Tortilla Roll', price: 120, category: 'snacks', tags: ['Quick Bite'], description: 'Soft tortilla packed with spiced potato hash, sweet corn, greens and tangy spreads.' },
+            { id: 's10', name: 'Alfredo Penne Pasta', volume: 'Creamy White Bowl', price: 150, category: 'snacks', tags: ['Italian Gourmet'], description: 'Creamy high-cheese white sauce, tender penne pasta with garlic and Italian herbs.' },
+            { id: 's11', name: 'Arrabbiata Penne Pasta', volume: 'Tangy Red Bowl', price: 140, category: 'snacks', tags: ['Tangy Spiced'], description: 'Rich tomato puree base cooked slow with olive oil, basil, and red chili flakes.' },
+            { id: 's12', name: 'Veg Maggi Classic', volume: '1 Bowl', price: 80, category: 'snacks', tags: ['Comfort Food'], description: 'The national favorite comfort noodle tossed with colorful peas, carrots & magic spices.' },
+            { id: 's13', name: 'Veg Butter Maggi', volume: '1 Bowl', price: 90, category: 'snacks', tags: ['Buttery Choice'], description: 'Our classic vegetable maggi noodles finished with a double-rich slab of Amul butter.' },
+            { id: 's14', name: 'Veg Cheese Maggi', volume: '1 Creamy Bowl', price: 100, category: 'snacks', tags: ['Cheese Melt'], description: 'Indulgent comfort noodles cooked with melted cheese slice and shredded cheddar on top.' },
+            { id: 's15', name: 'Grilled Bun Maska', volume: '1 Soft Bun', price: 60, category: 'snacks', tags: ['Teatime Mate'], description: 'Warm, soft cardamom sweet bun heavily sliced and layered with real heavy butter spread.' },
+            { id: 's16', name: 'Nachos with Zesty Salsa', volume: 'Chunky Bowl', price: 120, category: 'snacks', tags: ['Snack n Dip'], description: 'Golden yellow triangle tortilla chips served with refreshing chopped spicy tomato-lime salsa.' },
+            { id: 'b1', name: 'Pepsi', volume: '330 ML Can', price: 70, category: 'drinks', tags: ['Ice Cold'], description: 'Chilled carbonated classic sweet cola booster.' },
+            { id: 'b2', name: 'Pepsi Large', volume: '450 ML Cup', price: 90, category: 'drinks', tags: ['Supersize thirst'], description: 'Fresh fountain cola poured over crystal ice blocks.' },
+            { id: 'b3', name: 'Hot Coffee Premium', volume: '1 Cup', price: 110, category: 'drinks', tags: ['Hot Brew'], description: 'Aromatic high-mountain arabica beans blended with frothy hot dairy milk.' },
+            { id: 'b4', name: 'Cold Coffee with Ice Cream', volume: 'Tall Glass', price: 150, category: 'drinks', tags: ['Best Seller', 'Thick Shake'], description: 'Chilled blended espresso shake crowned with a large vanilla bean ice cream scoop.' },
+            { id: 'b4b', name: 'Cold Coffee Plain', volume: 'Tall Glass', price: 130, category: 'drinks', tags: ['Classic Chill'], description: 'Refreshing sweet cold blended milk coffee without the extra scoop.' },
+            { id: 'b5', name: 'Iced Tea Lemon', volume: 'Chilled Tumbler', price: 120, category: 'drinks', tags: ['Zesty Lemon'], description: 'Ice-brewed Darjeeling black tea extract with sharp citrus lemon punch.' },
+            { id: 'b6', name: 'Premium Water Bottle', volume: '500 ML Chilled', price: 20, isMRP: true, category: 'drinks', tags: ['Hydration'], description: 'Packaged crystal-clear mineral drinking water.' },
+            { id: 'b7', name: 'Cold Chocolate Deluxe', volume: 'Iced Glass', price: 120, category: 'drinks', tags: ['Kid Favorite'], description: 'Decadent dark cocoa powders whipped with ice-cold whole fat milk.' },
+            { id: 'm1', name: 'Masala Shikanji', volume: 'Spiced Tumbler', price: 80, category: 'drinks', tags: ['Desi Classic 🍋'], description: 'Traditional crushed-ice lemonade spiced with black salt, cumin and mint leaves.' },
+            { id: 'm2', name: 'Masala Coke Twist', volume: 'Iced Glass', price: 100, category: 'drinks', tags: ['Fizzy Delight'], description: 'Sweet iced Pepsi infused with a secret sour spice-herb masala blend.' },
+            { id: 'm3', name: 'Blue Lagoon Mocktail', volume: 'Flute Glass', price: 120, category: 'drinks', tags: ['Instagrammable Blue'], description: 'Electric blue sweet curaçao syrup, lime juice, and fizzy club soda.' },
+            { id: 'm4', name: 'Virgin Mojito Premium', volume: 'Highball Glass', price: 120, category: 'drinks', tags: ['Extreme Mint Refresh'], description: 'Muddled fresh garden mint, lime wedges, pure cane sugar syrup & sparkling club soda.' },
+            { id: 'sh1', name: 'Mango Premium Shake', volume: 'Thick Glass', price: 150, category: 'drinks', tags: ['Alfonso Richness 🥭'], description: 'Velvety smooth milk shake blended with premium sweet mango pulp chunks.' },
+            { id: 'sh2', name: 'Strawberry Bliss Shake', volume: 'Thick Glass', price: 150, category: 'drinks', tags: ['Berry Frost'], description: 'Whipped sweet pink berries with thick cream base ice cream.' },
+            { id: 'sh3', name: 'Oreo Crush Cookie Shake', volume: 'Tall Glass', price: 150, category: 'drinks', tags: ['Chocolate Crunch'], description: 'Crunchy vanilla-chocolate cookies loaded into thick blended milk shake.' },
+            { id: 'sh4', name: 'Cappuccino Warm', volume: 'Froth Cup', price: 110, category: 'drinks', tags: ['Barista Pick'], description: 'Rich espresso shot layered with hot steamed milk and thick dense foam dusted with cocoa.' },
+            { id: 'd1', name: 'Brownie Fun Sundae', volume: 'Premium Goblet', price: 150, category: 'desserts', tags: ['Sizzling Fudge'], description: 'Crumbled moist warm chocolate fudge brownie served under dual sweet vanilla ice-cream scoops.' },
+            { id: 'd2', name: 'Creamy Cookie Sundae', volume: 'Premium Goblet', price: 180, category: 'desserts', tags: ['Mega Crunch 🍪'], description: 'Layers of crushed chocolate chip cookies, thick cream layers, hot fudge glaze, and nuts.' },
+            { id: 'd3', name: 'Mix Fruit Sundae', volume: 'Sundae Glass', price: 130, category: 'desserts', tags: ['Tropical Choice'], description: 'Assorted sweet tropical seasonal fruits topped with premium vanilla scoop and strawberry sauce drizzle.' },
+            { id: 'd4', name: 'Sizzling Brownie with Chocolate Sauce', volume: 'Hot Sizzler Plate', price: 120, category: 'desserts', tags: ['Signature Dessert'], description: 'Perfect baked walnut chocolate brownie drowned in hot bubbling liquid dark chocolate sauce.' },
+            { id: 'd5', name: 'Brownie with Vanilla Ice Cream', volume: 'Hot-Cold Combination Plate', price: 150, category: 'desserts', tags: ['Best Seller', 'Dual Flavor Bliss'], description: 'Sensational temperature play: hot rich chocolate brownie served right next to freezing vanilla ice cream.' }
+        ];
+
+        const SEATING_CLASSES = {
+            'first_class': { name: 'First Class', rows: ['A', 'B'] },
+            'special': { name: 'Special Class', rows: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'] },
+            'balcony': { name: 'Balcony', rows: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
+            'gold_class': { name: 'Gold Class / Recliner', rows: ['J'] }
+        };
+
+        // State
+        let currentCategory = 'all';
+        let searchQuery = '';
+        let cart = [];
+
+        // Elements
+        const menuGrid = document.getElementById('menuGrid');
+        const searchInput = document.getElementById('searchInput');
+        const cartOverlay = document.getElementById('cartOverlay');
+        const cartSidebar = document.getElementById('cartSidebar');
+        const cartItemsList = document.getElementById('cartItemsList');
+        const emptyCartMsg = document.getElementById('emptyCartMsg');
+        const checkoutForm = document.getElementById('checkoutForm');
+        const cartTotalDisplay = document.getElementById('cartTotalDisplay');
+        const cartCountBadge = document.getElementById('cartCountBadge');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const rowSelect = document.getElementById('selectedRow');
+        const classSelect = document.getElementById('selectedClass');
+
+        // Initialization
+        window.onload = () => {
+            renderMenu();
+            updateSeatingOptions();
+            lucide.createIcons();
+        };
+
+        // Event Listeners
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase();
+            renderMenu();
+        });
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-white');
+                btn.classList.add('bg-gray-100', 'text-gray-600');
+                if (btn.dataset.cat === cat) {
+                    btn.classList.remove('bg-gray-100', 'text-gray-600');
+                    btn.classList.add('bg-amber-500', 'text-white');
+                }
+            });
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const filtered = INSTANT_MENU_DATA.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery) || 
+                                      (item.description && item.description.toLowerCase().includes(searchQuery)) ||
+                                      item.tags.some(t => t.toLowerCase().includes(searchQuery));
+                const matchesCat = currentCategory === 'all' || item.category === currentCategory;
+                return matchesSearch && matchesCat;
+            });
+
+            menuGrid.innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+                    <div class="p-5 flex-1 flex flex-col">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-lg leading-tight text-gray-900">${item.name}</h3>
+                            <span class="text-xs font-bold bg-gray-100 px-2 py-1 rounded text-gray-600 whitespace-nowrap">${item.volume}</span>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-3 flex-1 line-clamp-2">${item.description || ''}</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            ${item.tags.map(tag => `<span class="text-[10px] font-semibold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full uppercase tracking-wider">${tag}</span>`).join('')}
+                        </div>
+                        <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-xl text-gray-900">₹${item.price}</span>
+                                ${item.originalPrice ? `<span class="text-xs text-gray-400 line-through">₹${item.originalPrice}</span>` : ''}
+                            </div>
+                            <button onclick="addToCart('${item.id}')" class="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg transition-colors">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Re-initialize lucide icons for new elements
+            lucide.createIcons();
+        }
+
+        // Cart Logic
+        function addToCart(id) {
+            const item = INSTANT_MENU_DATA.find(i => i.id === id);
+            const existing = cart.find(c => c.id === id);
+            if (existing) {
+                existing.quantity++;
+            } else {
+                cart.push({ ...item, quantity: 1 });
+            }
+            updateCartUI();
+        }
+
+        function removeFromCart(id, removeAll = false) {
+            const index = cart.findIndex(c => c.id === id);
+            if (index > -1) {
+                if (removeAll || cart[index].quantity === 1) {
+                    cart.splice(index, 1);
+                } else {
+                    cart[index].quantity--;
+                }
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            // Update Badges & Totals
+            if (totalItems > 0) {
+                cartCountBadge.classList.remove('hidden');
+                cartCountBadge.innerText = totalItems;
+                emptyCartMsg.classList.add('hidden');
+                checkoutForm.classList.remove('hidden');
+                checkoutBtn.disabled = false;
+            } else {
+                cartCountBadge.classList.add('hidden');
+                emptyCartMsg.classList.remove('hidden');
+                checkoutForm.classList.add('hidden');
+                checkoutBtn.disabled = true;
+            }
+            cartTotalDisplay.innerText = `₹${totalPrice}`;
+
+            // Render List
+            cartItemsList.innerHTML = cart.map(item => `
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <div class="flex-1">
+                        <div class="font-semibold text-sm text-gray-900">${item.name}</div>
+                        <div class="text-xs text-gray-500">₹${item.price} x ${item.quantity} = <span class="font-bold text-amber-600">₹${item.price * item.quantity}</span></div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white rounded-md border shadow-sm">
+                        <button onclick="removeFromCart('${item.id}')" class="p-1 text-gray-500 hover:text-red-500 transition-colors"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                        <span class="w-6 text-center text-sm font-bold">${item.quantity}</span>
+                        <button onclick="addToCart('${item.id}')" class="p-1 text-gray-500 hover:text-green-500 transition-colors"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleCart() {
+            const isClosed = cartSidebar.classList.contains('translate-x-full');
+            if (isClosed) {
+                cartOverlay.classList.remove('hidden');
+                // tiny delay to allow display:block to apply before animating
+                setTimeout(() => cartSidebar.classList.remove('translate-x-full'), 10);
+            } else {
+                cartSidebar.classList.add('translate-x-full');
+                setTimeout(() => cartOverlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // Seating Config
+        function updateSeatingOptions() {
+            const selectedConfig = SEATING_CLASSES[classSelect.value];
+            rowSelect.innerHTML = selectedConfig.rows.map(r => `<option value="${r}">Row ${r}</option>`).join('');
+        }
+
+        // Checkout & WhatsApp Redirect
+        function handleCheckout() {
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const seatNo = document.getElementById('selectedSeat').value;
+            const noInterval = document.getElementById('noIntervalConfirmed').checked;
+            const consent = document.getElementById('cancellationConsent').checked;
+
+            if (!name || !phone || !seatNo) {
+                alert("Please fill in your Name, Phone, and Seat number.");
+                return;
+            }
+            if (!noInterval) {
+                alert("Please confirm that delivery is not requested during the interval time.");
+                return;
+            }
+            if (!consent) {
+                alert("Please agree to the No Cancellation policy.");
+                return;
+            }
+
+            const className = classSelect.options[classSelect.selectedIndex].text;
+            const rowName = rowSelect.value;
+            const orderId = 'GCS-' + Math.floor(100000 + Math.random() * 900000);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            // Calculate Delivery Time (ASAP ~ 20 mins)
+            const deliveryTime = new Date();
+            deliveryTime.setMinutes(deliveryTime.getMinutes() + 20); 
+            const timeString = "ASAP (20 mins after order) ~ " + deliveryTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            let itemsText = "";
+            cart.forEach((item, index) => {
+                itemsText += `${index + 1}. ${item.name} [x${item.quantity}] - ₹${item.price * item.quantity}\n`;
+            });
+
+            const rawMessage = `🍿 *NEW LOUNGE ORDER REGISTERED* 🍿
+----------------------------------
+🆔 *Order ID:* ${orderId}
+👤 *Name:* ${name}
+📞 *Phone:* ${phone}
+
+📍 *SEATING CLASS & COORDINATES:*
+   - *Class:* ${className}
+   - *Row Location:* ${rowName}
+   - *Seat Number:* ${seatNo}
+
+⏰ *DELIVERY PREFERENCE:*
+   - ${timeString}
+   - _(Confirmed: Out of Interval Hours)_
+
+🍔 *ORDER TRAY ITEMS:*
+${itemsText}----------------------------------
+💰 *TOTAL AMOUNT:* ₹${totalPrice}
+💳 *PAYMENT MODE:* Pay on Delivery (Cash/UPI at Seat)
+❌ *CANCELLATION:* Not Available (Agreed)
+----------------------------------`;
+
+            const encodedMessage = encodeURIComponent(rawMessage);
+            const whatsappUrl = `https://wa.me/${MANAGEMENT_WHATSAPP_NUMBER}?text=${encodedMessage}`;
+            window.open(whatsappUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
